@@ -1,6 +1,7 @@
 """Pure helpers for DFS sheet ranges and value formatting."""
 
-from typing import Any, Protocol, Sequence
+from collections.abc import Sequence
+from typing import Any, Protocol
 
 START_COL = "A"
 

@@ -6,9 +6,9 @@ import argparse
 import json
 import logging
 import os
+from collections.abc import Iterable, Mapping
 from os import getenv
 from time import strftime
-from typing import Iterable, Mapping
 
 from dfs_common import config as common_config
 from dfs_common import contests, state
