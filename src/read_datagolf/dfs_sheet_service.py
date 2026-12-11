@@ -1,7 +1,8 @@
 """Service layer for DFS sheet operations."""
 
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, Sequence
+from typing import Any
 
 from read_datagolf.dfs_sheet_domain import (
     build_values_for_vip_lineup,
