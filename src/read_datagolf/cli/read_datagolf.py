@@ -6,7 +6,7 @@ import argparse
 import json
 import logging
 import os
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Mapping
 from os import getenv
 from time import strftime
 
@@ -186,13 +186,13 @@ def _log_unmatched(
 
 
 def get_dg_ranks(
-    players: Iterable[str],
+    players: Collection[str],
     dict_players: Mapping[str, Mapping[str, str]],
 ) -> list[list[str]]:
     """Compare DFS sheet player names against DataGolf stats.
 
     Args:
-        players: Iterable of player names from the DFS sheet.
+        players: Collection of player names from the DFS sheet.
         dict_players: Mapping of normalized player names to DataGolf stats
             built by `datagolf_api.build_players_dict`.
 
