@@ -9,9 +9,11 @@
 
 ## Branch, PR, Review, and Merge
 
-Follow the applicable task instructions and repository-host configuration for
-branch, base, PR, review, and merge steps. This repository has no additional
-local procedure documented for those steps.
+- Branch from `main` using a feature branch.
+- Open a PR against `main` with a conventional-commit title
+  (`type(scope): short summary`).
+- CI must pass before merge.
+- The maintainer squash-merges the PR.
 
 ## Handoff
 

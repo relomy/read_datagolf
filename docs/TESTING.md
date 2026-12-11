@@ -9,20 +9,22 @@
 - Tests: `tests/`
 - Dependency groups: `test` is installed by default; `quality` contains Ruff,
   Ty, Xenon, and complexity-ratchet.
-- Dependency: `dfs-common` from `relomy/dfs-common` (git dependency tracking
-  `main`; see `pyproject.toml:[tool.uv.sources]`)
+- Dependency: `dfs-common` from `relomy/dfs-common` (git dependency pinned
+  to a release tag, currently `v0.1.3`; see `pyproject.toml:[tool.uv.sources]`)
 
 ## Setup and Checks
 
 Use these defaults unless blocked by an environment issue:
 
-1. `uv sync`
-2. `uv run pytest`
+1. `uv sync --locked --all-groups`
+2. `uv run --locked pytest`
 3. `scripts/check-quality.sh` — format check, lint, types, complexity floor, and
    the complexity ratchet against `origin/main`.
 
-The README's `uv run --group quality ruff format .` command applies formatting
-fixes. It is distinct from the format check inside `scripts/check-quality.sh`.
+Ruff, Ty, and Xenon live in the `quality` group, so run them as
+`uv run --locked --group quality <tool>` (plain `uv run --locked ruff ...`
+fails). The README's `uv run --group quality ruff format .` command applies
+formatting fixes. It is distinct from the format check inside `scripts/check-quality.sh`.
 
 Before claiming completion, run relevant tests for touched functionality, the
 mandatory pre-merge `scripts/check-quality.sh` gate with the same priority as
@@ -37,17 +39,19 @@ session's repo scope for Claude/Codex cloud sessions, and the
 `DFS_COMMON_CHECKOUT_TOKEN` secret (rewritten into a git `insteadOf` URL) for
 CI — see `.github/workflows/ci.yml`.
 
-`uv sync` installs whatever commit `uv.lock` has recorded — it does not
-silently advance to newer `main` commits. To refresh:
+`uv sync` installs whatever `uv.lock` has recorded for the pinned tag; it
+does not advance on its own, and `uv lock --upgrade-package dfs-common` alone
+will not move past the pinned tag. To refresh, bump `tag` for `dfs-common` in
+`pyproject.toml` first, then:
 
 ```bash
 uv lock --upgrade-package dfs-common
-uv sync
-uv run pytest
+uv sync --locked --all-groups
+uv run --locked pytest
 ```
 
-Commit the resulting `uv.lock` diff once the refreshed dependency has been
-tested. Use `uv sync --locked` (or `uv run --locked ...`) for verification
+Commit the `pyproject.toml` and `uv.lock` diff once the refreshed dependency
+has been tested. Use `uv sync --locked` (or `uv run --locked ...`) for verification
 that must fail on lockfile drift instead of rewriting it (this is what CI
 runs).
 
