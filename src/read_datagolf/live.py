@@ -315,9 +315,15 @@ def _parse_correction(entry: Any) -> NameCorrection:
 
 @cache
 def load_name_corrections() -> tuple[NameCorrection, ...]:
-    """The packaged corrections (``name_corrections.json``), in file order."""
+    """The packaged corrections (``name_corrections.json``), in file order.
+
+    Raises ``ValueError`` if the file is malformed.
+    """
     text = resources.files("read_datagolf").joinpath(CORRECTIONS_FILE).read_text("utf-8")
-    return tuple(_parse_correction(entry) for entry in json.loads(text))
+    try:
+        return tuple(_parse_correction(entry) for entry in json.loads(text))
+    except (TypeError, AttributeError) as exc:
+        raise ValueError(f"malformed name corrections: {exc!r}") from exc
 
 
 def _find_by_id(dg_id: int | None, available: dict[int, LiveGolfer]) -> int | None:

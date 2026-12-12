@@ -50,7 +50,7 @@ DOE_ROW = ["1", "-1", "F", "-2", "10%"]
 def test_get_dg_ranks_empty_players():
     field, dict_players = _live_inputs(DOE)
 
-    with pytest.raises(Exception, match="No data found"):
+    with pytest.raises(RuntimeError, match="No data found"):
         read_datagolf.get_dg_ranks([], field, dict_players)
 
 
