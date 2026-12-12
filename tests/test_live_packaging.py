@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import tomllib
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,3 +43,22 @@ def test_importing_live_pulls_in_no_app_dependency(tmp_path):
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_name_corrections_file_is_declared_as_package_data():
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text())
+
+    assert "name_corrections.json" in config["tool"]["setuptools"]["package-data"]["read_datagolf"]
+    assert (ROOT / "src" / "read_datagolf" / "name_corrections.json").is_file()
+
+
+def test_built_wheel_contains_the_name_corrections_file(tmp_path):
+    result = subprocess.run(
+        ["uv", "build", "--wheel", "--out-dir", str(tmp_path), str(ROOT)],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+    wheel = next(tmp_path.glob("read_datagolf-*.whl"))
+    assert "read_datagolf/name_corrections.json" in zipfile.ZipFile(wheel).namelist()

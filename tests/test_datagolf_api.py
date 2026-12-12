@@ -72,7 +72,7 @@ def test_extract_players_last_first_non_dict():
     assert api.extract_players_last_first(["not", "a", "dict"]) == []
 
 
-def test_build_players_dict_corrects_names_and_today(monkeypatch):
+def test_build_players_dict_keys_by_datagolf_name_and_adds_today(monkeypatch):
     main_data = {
         "main": [
             {
@@ -93,15 +93,14 @@ def test_build_players_dict_corrects_names_and_today(monkeypatch):
         ]
     }
     player_data = {"main": [{"name": "Doe, John", "today": -2}]}
-    correct_names = {"JOHN DOE": "JOHN DOE JR"}
 
-    players = api.build_players_dict(main_data, player_data, correct_names)
+    players = api.build_players_dict(main_data, player_data)
 
-    assert sorted(players.keys()) == ["JANE ROE", "JOHN DOE JR"]
-    assert players["JOHN DOE JR"]["today_score"] == "-2"
-    assert players["JANE ROE"]["today_score"] == ""
-    assert players["JANE ROE"]["thru_hole"] == "9:00"
-    assert players["JOHN DOE JR"]["perc_make_cut"] == "12%"
+    assert sorted(players.keys()) == ["Doe, John", "Roe, Jane"]
+    assert players["Doe, John"]["today_score"] == "-2"
+    assert players["Roe, Jane"]["today_score"] == ""
+    assert players["Roe, Jane"]["thru_hole"] == "9:00"
+    assert players["Doe, John"]["perc_make_cut"] == "12%"
 
 
 def test_build_cutline_probs_formats_values():

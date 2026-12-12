@@ -28,7 +28,27 @@ field = parse_live_field(saved_payload)  # pure; raises ValueError if malformed
 ```
 
 `retries` counts attempts after the first. A missing or `NaN` value is `None`;
-probabilities are fractions.
+probabilities are fractions. A golfer's `dg_id` and the field's `event_name` are
+`None` when DataGolf sends none; a golfer with no usable name is skipped.
+
+### Matching DraftKings names
+
+```python
+from read_datagolf.live import match_golfers
+
+matches = match_golfers(["Ludvig Åberg", "S.Y. Noh"], field)
+matches["S.Y. Noh"]  # GolferMatch(golfer=LiveGolfer(...), matched_by="exact", score=None) or None
+```
+
+Each name pairs with at most one DataGolf golfer, one-to-one, in this order:
+`exact` (equal after normalization: accents stripped, ø-type letters
+transliterated, "Last, First" reordered, Jr/Sr/II/III/IV and parentheticals
+dropped, periods/apostrophes/hyphens removed, casefolded), `correction` (an
+entry of `src/read_datagolf/name_corrections.json`, applied by `dg_id` and then
+by `dg_name`; an entry that finds neither leaves the golfer unmatched), then
+`fuzzy` (Jaro-Winkler above 0.85, best score first). Matching never needs a
+golfer's `dg_id`. To fix a pairing, add `{"dk_name", "dg_name", "dg_id"}` to the
+data file (`dg_id` is optional); the snapshot's `live_golf` shows both values.
 
 ## Requirements
 

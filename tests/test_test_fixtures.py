@@ -12,21 +12,21 @@ def _fake_open(*_args, **_kwargs):
 
 def _expected_player_dict():
     return {
-        "JUSTIN ROSE": {
+        "Rose, Justin": {
             "place": "1",
             "total_score": "-17",
             "thru_hole": "F",
             "today_score": "-7",
             "perc_make_cut": "61.3%",
         },
-        "SEAMUS POWER": {
+        "Power, Seamus": {
             "place": "2",
             "total_score": "-13",
             "thru_hole": "F",
             "today_score": "-6",
             "perc_make_cut": "8.3%",
         },
-        "MAX MCGREEVY": {
+        "McGreevy, Max": {
             "place": "T3",
             "total_score": "-11",
             "thru_hole": "F",

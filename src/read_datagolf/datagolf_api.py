@@ -4,12 +4,7 @@ import json
 import logging
 from typing import Any
 
-from read_datagolf.live import (
-    BASE_URL,
-    LIVE_URL,
-    last_first_to_display,
-    normalize_display_name,
-)
+from read_datagolf.live import BASE_URL, LIVE_URL, last_first_to_display
 from read_datagolf.live import request_json as _request_jsonp
 
 DEFAULT_TIMEOUT = 10
@@ -93,16 +88,15 @@ def extract_players_last_first(main_data: Any, tour: str = "pga") -> list[str]:
 def build_players_dict(
     main_data: dict[str, Any],
     player_data: Any | None,
-    correct_names: dict[str, str] | None = None,
 ) -> dict[str, dict[str, str]]:
-    """Combine main + player data into a dict keyed by normalized display name.
+    """Combine main + player data into a dict keyed by DataGolf golfer name.
 
-    The output dict keys are normalized display names (uppercased, stripped of
-    hyphens/parenthetical suffixes) and values are strings for:
-    `place`, `total_score`, `thru_hole`, `today_score`, and `perc_make_cut`.
+    The keys are the names as DataGolf sends them ("Last, First"), so they pair
+    with `read_datagolf.live.LiveGolfer.name`; matching sheet names to them is
+    `live.match_golfers`. The values are strings for: `place`, `total_score`,
+    `thru_hole`, `today_score`, and `perc_make_cut`.
     """
     player_dict: dict[str, dict[str, str]] = {}
-    correct_names = correct_names or {}
     today_map = _build_today_map(player_data)
 
     # Allow fallback from full main data if passed in player_data
@@ -110,9 +104,7 @@ def build_players_dict(
         today_map.update(_build_today_map({"main": player_data["main"]}))
 
     for row in _iter_player_rows(main_data):
-        display_name = normalize_display_name(row["display_name"])
-        if display_name in correct_names:
-            display_name = correct_names[display_name]
+        dg_name = row["last_first"]
 
         today_score = _lookup_today(
             today_map,
@@ -120,7 +112,7 @@ def build_players_dict(
             row.get("display_name", ""),
         )
 
-        player_dict[display_name] = {
+        player_dict[dg_name] = {
             "place": row.get("place", ""),
             "total_score": row.get("total_score", ""),
             "thru_hole": row.get("thru_hole", ""),

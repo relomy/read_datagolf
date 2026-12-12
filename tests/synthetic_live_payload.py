@@ -67,6 +67,16 @@ def example_row(**overrides: Any) -> dict[str, Any]:
     return _row(**overrides)
 
 
+def golfer_row(dg_id: int | None, name: str, **overrides: Any) -> dict[str, Any]:
+    """An extra golfer for matching cases; ``dg_id=None`` leaves the id out."""
+    row = _row(name=name, player_num=dg_id, **overrides)
+    if dg_id is None:
+        del row["dg_id"]
+    else:
+        row["dg_id"] = dg_id
+    return row
+
+
 def withdrawn_row() -> dict[str, Any]:
     row = _row(
         dg_id=10002,

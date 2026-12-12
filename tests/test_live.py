@@ -294,16 +294,6 @@ def test_fetch_raises_when_the_payload_has_the_wrong_shape(sleeps):
         live.fetch_live_field(timeout=5, retries=0, session=session)
 
 
-def test_normalize_display_name_is_the_existing_cli_behaviour():
-    # Moved unchanged: the parenthetical and whitespace patterns never match.
-    assert live.normalize_display_name("John  Doe (AM) -Smith") == "JOHN  DOE (AM) SMITH"
-
-
 def test_last_first_to_display():
     assert live.last_first_to_display("Doe, John") == "John Doe"
     assert live.last_first_to_display("Single") == "Single"
-
-
-def test_normalize_player_name_matches_how_the_cli_compares_names():
-    assert live.normalize_player_name("S.H. Kim") == "SH KIM"
-    assert live.normalize_player_name("Ted Potter-Jr.") == "TED POTTERJR"
