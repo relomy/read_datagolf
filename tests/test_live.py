@@ -133,12 +133,8 @@ def _without(path):
         {},
         _without(["main"]),
         _without(["others", "iso"]),
-        _without(["others", "event_name"]),
         {**synthetic_payload(), "others": {**synthetic_payload()["others"], "iso": "not a date"}},
         {**synthetic_payload(), "main": "oops"},
-        {**synthetic_payload(), "main": [{"name": "Golfer, Example"}]},
-        {**synthetic_payload(), "main": [{"dg_id": 1}]},
-        {**synthetic_payload(), "main": [{"dg_id": "1", "name": "Golfer, Example"}]},
     ],
     ids=[
         "none",
@@ -146,17 +142,56 @@ def _without(path):
         "empty",
         "no-main",
         "no-iso",
-        "no-event-name",
         "bad-iso",
         "main-not-list",
-        "no-dg-id",
-        "no-name",
-        "dg-id-not-int",
     ],
 )
 def test_malformed_payload_raises_value_error(payload):
     with pytest.raises(ValueError):
         live.parse_live_field(payload)
+
+
+def _field_with_main(rows):
+    return live.parse_live_field({**synthetic_payload(), "main": rows})
+
+
+def test_golfer_without_dg_id_is_kept_with_no_id():
+    field = _field_with_main([{"name": "Golfer, Example", "current_pos": "T5"}])
+
+    assert [(g.name, g.dg_id, g.position) for g in field.golfers] == [
+        ("Golfer, Example", None, "T5")
+    ]
+
+
+@pytest.mark.parametrize("dg_id", ["1", 1.5, True, None])
+def test_golfer_with_unusable_dg_id_is_kept_with_no_id(dg_id):
+    field = _field_with_main([{"dg_id": dg_id, "name": "Golfer, Example"}])
+
+    assert [(g.name, g.dg_id) for g in field.golfers] == [("Golfer, Example", None)]
+
+
+@pytest.mark.parametrize("row", [{"dg_id": 1}, {"dg_id": 1, "name": ""}, {"dg_id": 1, "name": 7}])
+def test_golfer_without_a_usable_name_is_skipped_not_the_whole_field(row):
+    field = _field_with_main([row, {"dg_id": 2, "name": "Golfer, Example"}])
+
+    assert [g.dg_id for g in field.golfers] == [2]
+
+
+@pytest.mark.parametrize(
+    "others",
+    [
+        {"iso": "2026-12-11T21:34:12Z"},
+        {"iso": "2026-12-11T21:34:12Z", "event_name": []},
+        {"iso": "2026-12-11T21:34:12Z", "event_name": [{"event_name": 7}]},
+        {"iso": "2026-12-11T21:34:12Z", "event_name": [{}]},
+        {"iso": "2026-12-11T21:34:12Z", "event_name": [{"event_name": ""}]},
+    ],
+)
+def test_missing_or_non_text_event_name_is_none(others):
+    field = live.parse_live_field({**synthetic_payload(), "others": others})
+
+    assert field.event_name is None
+    assert field.as_of == datetime(2026, 12, 11, 21, 34, 12, tzinfo=UTC)
 
 
 class FakeResponse:

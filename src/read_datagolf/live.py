@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 class LiveGolfer:
     """One golfer's live state. ``None`` means DataGolf sent nothing usable."""
 
-    dg_id: int
+    dg_id: int | None
     name: str
     position: str | None
     score_to_par: float | None
@@ -50,7 +50,7 @@ class CutProbability:
 class LiveField:
     """One parsed snapshot of the whole live field."""
 
-    event_name: str
+    event_name: str | None
     as_of: datetime
     cut_info: dict[str, Any] = field(default_factory=dict)
     cuts: tuple[CutProbability, ...] = ()
@@ -75,13 +75,20 @@ def _text(value: Any) -> str | None:
     return text or None
 
 
-def _parse_golfer(row: dict[str, Any]) -> LiveGolfer:
-    dg_id = row["dg_id"]
-    name = row["name"]
-    if isinstance(dg_id, bool) or not isinstance(dg_id, int) or not isinstance(name, str):
-        raise ValueError(f"golfer needs an integer dg_id and a name: {dg_id!r}, {name!r}")
+def _dg_id(value: Any) -> int | None:
+    """DataGolf's integer id, else ``None``. Matching never depends on it."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value
+
+
+def _parse_golfer(row: dict[str, Any]) -> LiveGolfer | None:
+    """One golfer, or ``None`` when the row has no usable name."""
+    name = row.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return None
     return LiveGolfer(
-        dg_id=dg_id,
+        dg_id=_dg_id(row.get("dg_id")),
         name=name,
         position=_text(row.get("current_pos")),
         score_to_par=_number(row.get("current_score")),
@@ -100,11 +107,17 @@ def _parse_cut(row: dict[str, Any]) -> CutProbability:
     return CutProbability(score=_number(row.get("Score")), probability=_number(row.get("prob")))
 
 
+def _event_name(others: dict[str, Any]) -> str | None:
+    """The event name, or ``None`` when DataGolf sent none or not text."""
+    try:
+        name = others["event_name"][0]["event_name"]
+    except (KeyError, IndexError, TypeError):
+        return None
+    return name if isinstance(name, str) and name.strip() else None
+
+
 def _parse(payload: Any) -> LiveField:
     others = payload["others"]
-    event_name = others["event_name"][0]["event_name"]
-    if not isinstance(event_name, str):
-        raise ValueError(f"event name is not text: {event_name!r}")
     as_of = datetime.fromisoformat(others["iso"])
     if as_of.tzinfo is None:
         as_of = as_of.replace(tzinfo=UTC)
@@ -112,11 +125,11 @@ def _parse(payload: Any) -> LiveField:
     if not isinstance(main, list):
         raise ValueError("'main' is not a list")
     return LiveField(
-        event_name=event_name,
+        event_name=_event_name(others),
         as_of=as_of.astimezone(UTC),
         cut_info=dict(payload.get("cut_info") or {}),
         cuts=tuple(_parse_cut(row) for row in payload.get("cuts") or []),
-        golfers=tuple(_parse_golfer(row) for row in main),
+        golfers=tuple(g for g in (_parse_golfer(row) for row in main) if g is not None),
     )
 
 
