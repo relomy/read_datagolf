@@ -7,8 +7,13 @@
 - Package manager / runner: `uv`
 - Source code: `src/`
 - Tests: `tests/`
-- Dependency groups: `test` is installed by default; `quality` contains Ruff,
-  Ty, Xenon, and complexity-ratchet.
+- Dependency groups: `test` (pytest) and `app` are installed by default
+  (`default-groups = ["test", "app"]`); `quality` contains Ruff, Ty, Xenon, and
+  complexity-ratchet. `app` holds the sheet CLI's dependencies (BeautifulSoup,
+  Selenium, the Google API clients, `python-dotenv`, `dfs-common` and their
+  security floors); the library `read_datagolf.live` needs only the core
+  `requests`, `jellyfish`, `urllib3` and `idna`. To check the library alone,
+  use `uv sync --locked --no-default-groups` or a clean virtualenv.
 - Dependency: `dfs-common` from `relomy/dfs-common` (git dependency pinned
   to a release tag, currently `v0.1.3`; see `pyproject.toml:[tool.uv.sources]`)
 

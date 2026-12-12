@@ -1,132 +1,6 @@
 import json
-from types import SimpleNamespace
-
-import pytest
 
 import read_datagolf.datagolf_api as api
-
-
-class FakeResponse:
-    def __init__(self, text, status_error=None):
-        self.text = text
-        self._status_error = status_error
-
-    def raise_for_status(self):
-        if self._status_error:
-            raise self._status_error
-
-
-class FakeSession:
-    def __init__(self, results):
-        self._results = list(results)
-        self.calls = []
-
-    def get(self, url, params=None, timeout=None):
-        self.calls.append((url, params, timeout))
-        result = self._results[len(self.calls) - 1]
-        if isinstance(result, Exception):
-            raise result
-        return result
-
-
-def _ensure_requests(monkeypatch):
-    if api.requests is None:
-        monkeypatch.setattr(api, "requests", SimpleNamespace(Session=lambda: None))
-
-
-def test_parse_jsonp_valid():
-    assert api._parse_jsonp('cb({"a": 1})') == {"a": 1}
-
-
-def test_parse_jsonp_invalid():
-    with pytest.raises(ValueError):
-        api._parse_jsonp("no parens")
-
-
-def test_parse_json_or_jsonp_json():
-    assert api._parse_json_or_jsonp('  {"a": 2} ') == {"a": 2}
-
-
-def test_parse_json_or_jsonp_jsonp():
-    assert api._parse_json_or_jsonp("cb([1, 2])") == [1, 2]
-
-
-def test_request_jsonp_requires_requests(monkeypatch):
-    monkeypatch.setattr(api, "requests", None)
-    with pytest.raises(ModuleNotFoundError):
-        api._request_jsonp("http://example.com")
-
-
-def test_ensure_requests_sets_session(monkeypatch):
-    monkeypatch.setattr(api, "requests", None)
-    _ensure_requests(monkeypatch)
-    assert api.requests is not None
-    assert callable(api.requests.Session)
-
-
-def test_request_jsonp_retries_and_backoff(monkeypatch):
-    _ensure_requests(monkeypatch)
-    session = FakeSession(
-        [
-            RuntimeError("boom"),
-            RuntimeError("still boom"),
-            FakeResponse('{"ok": true}'),
-        ]
-    )
-    sleeps = []
-    monkeypatch.setattr(api.time, "sleep", lambda seconds: sleeps.append(seconds))
-
-    result = api._request_jsonp(
-        "http://example.com",
-        session=session,
-        retries=3,
-        backoff=0.5,
-    )
-
-    assert result == {"ok": True}
-    assert len(session.calls) == 3
-    assert sleeps == [0.5, 1.0]
-
-
-def test_request_jsonp_raises_last_error(monkeypatch):
-    _ensure_requests(monkeypatch)
-    session = FakeSession([RuntimeError("boom"), RuntimeError("still boom")])
-    sleeps = []
-    monkeypatch.setattr(api.time, "sleep", lambda seconds: sleeps.append(seconds))
-
-    with pytest.raises(RuntimeError, match="still boom"):
-        api._request_jsonp(
-            "http://example.com",
-            session=session,
-            retries=2,
-            backoff=0.25,
-        )
-
-    assert len(session.calls) == 2
-    assert sleeps == [0.25]
-
-
-def test_request_jsonp_handles_http_error(monkeypatch):
-    _ensure_requests(monkeypatch)
-    session = FakeSession(
-        [
-            FakeResponse('{"ok": true}', status_error=RuntimeError("http")),
-            FakeResponse('{"ok": true}'),
-        ]
-    )
-    sleeps = []
-    monkeypatch.setattr(api.time, "sleep", lambda seconds: sleeps.append(seconds))
-
-    result = api._request_jsonp(
-        "http://example.com",
-        session=session,
-        retries=2,
-        backoff=0.1,
-    )
-
-    assert result == {"ok": True}
-    assert len(session.calls) == 2
-    assert sleeps == [0.1]
 
 
 def test_fetch_main_data_url_selection(monkeypatch):
@@ -136,7 +10,7 @@ def test_fetch_main_data_url_selection(monkeypatch):
         seen.append(url)
         return {"ok": True}
 
-    monkeypatch.setattr(api, "_request_jsonp", fake_request)
+    monkeypatch.setattr(api, "request_json", fake_request)
 
     assert api.fetch_main_data() == {"ok": True}
     assert api.fetch_main_data(mode="full", tour="korn") == {"ok": True}
@@ -147,8 +21,23 @@ def test_fetch_main_data_url_selection(monkeypatch):
     ]
 
 
+def test_fetch_main_data_keeps_three_attempts_and_ten_second_timeout_by_default(monkeypatch):
+    seen = {}
+
+    def fake_request(url, **kwargs):
+        seen.update(kwargs)
+        return {}
+
+    monkeypatch.setattr(api, "request_json", fake_request)
+
+    api.fetch_main_data(mode="full", tour="pga")
+
+    assert seen["timeout"] == 10
+    assert seen["retries"] == 2  # retries after the first attempt: 3 attempts in all
+
+
 def test_fetch_player_data_empty_short_circuits(monkeypatch):
-    monkeypatch.setattr(api, "_request_jsonp", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(api, "request_json", lambda *_args, **_kwargs: None)
     assert api.fetch_player_data([]) == {}
 
 
@@ -160,7 +49,7 @@ def test_fetch_player_data_builds_params(monkeypatch):
         seen["params"] = params
         return {"ok": True}
 
-    monkeypatch.setattr(api, "_request_jsonp", fake_request)
+    monkeypatch.setattr(api, "request_json", fake_request)
 
     players = ["Doe, John", "Roe, Jane"]
     assert api.fetch_player_data(players) == {"ok": True}
@@ -183,7 +72,7 @@ def test_extract_players_last_first_non_dict():
     assert api.extract_players_last_first(["not", "a", "dict"]) == []
 
 
-def test_build_players_dict_corrects_names_and_today(monkeypatch):
+def test_build_players_dict_keys_by_datagolf_name_and_adds_today(monkeypatch):
     main_data = {
         "main": [
             {
@@ -204,15 +93,14 @@ def test_build_players_dict_corrects_names_and_today(monkeypatch):
         ]
     }
     player_data = {"main": [{"name": "Doe, John", "today": -2}]}
-    correct_names = {"JOHN DOE": "JOHN DOE JR"}
 
-    players = api.build_players_dict(main_data, player_data, correct_names)
+    players = api.build_players_dict(main_data, player_data)
 
-    assert sorted(players.keys()) == ["JANE ROE", "JOHN DOE JR"]
-    assert players["JOHN DOE JR"]["today_score"] == "-2"
-    assert players["JANE ROE"]["today_score"] == ""
-    assert players["JANE ROE"]["thru_hole"] == "9:00"
-    assert players["JOHN DOE JR"]["perc_make_cut"] == "12%"
+    assert sorted(players.keys()) == ["Doe, John", "Roe, Jane"]
+    assert players["Doe, John"]["today_score"] == "-2"
+    assert players["Roe, Jane"]["today_score"] == ""
+    assert players["Roe, Jane"]["thru_hole"] == "9:00"
+    assert players["Doe, John"]["perc_make_cut"] == "12%"
 
 
 def test_build_cutline_probs_formats_values():
@@ -326,15 +214,6 @@ def test_lookup_today():
     today_map = {"doejohn": "E"}
     assert api._lookup_today(today_map, "Doe, John", "John Doe") == "E"
     assert api._lookup_today(today_map, "Nope", "Nope") is None
-
-
-def test_normalize_display_name():
-    assert api._normalize_display_name("John  Doe (AM) -Smith") == "JOHN  DOE (AM) SMITH"
-
-
-def test_last_first_to_display():
-    assert api._last_first_to_display("Doe, John") == "John Doe"
-    assert api._last_first_to_display("Single") == "Single"
 
 
 def test_name_key():

@@ -15,12 +15,12 @@ def main() -> None:
     with open("player_data_sample.json", encoding="utf-8") as fp:
         player_data = json.load(fp)
 
-    players = build_players_dict(mini, player_data, correct_names={})
+    players = build_players_dict(mini, player_data)
 
     expected = {
-        "JUSTIN ROSE": ["1", "-17", "F", "-7", "61.3%"],
-        "SEAMUS POWER": ["2", "-13", "F", "-6", "8.3%"],
-        "MAX MCGREEVY": ["T3", "-11", "F", "-5", "4.1%"],
+        "Rose, Justin": ["1", "-17", "F", "-7", "61.3%"],
+        "Power, Seamus": ["2", "-13", "F", "-6", "8.3%"],
+        "McGreevy, Max": ["T3", "-11", "F", "-5", "4.1%"],
     }
 
     for name, values in expected.items():

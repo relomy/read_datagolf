@@ -7,6 +7,7 @@ import json
 import logging
 import os
 from collections.abc import Collection, Mapping
+from datetime import UTC, datetime
 from os import getenv
 from time import strftime
 
@@ -17,6 +18,13 @@ from jellyfish import jaro_winkler_similarity
 from read_datagolf import config as app_config
 from read_datagolf import logging as app_logging
 from read_datagolf.datagolf_api import build_cutline_probs, build_players_dict, fetch_main_data
+from read_datagolf.live import (
+    LiveField,
+    LiveGolfer,
+    match_golfers,
+    normalize_name,
+    parse_live_field,
+)
 from read_datagolf.sheets_service import build_dfs_sheet_service
 
 logger = logging.getLogger(__name__)
@@ -44,10 +52,6 @@ def get_live_golf_contest():
     if contest and contest.status == "LIVE":
         return contest
     return None
-
-
-def _normalize_player_name(name: str) -> str:
-    return name.upper().replace("-", "").replace(".", "")
 
 
 def _player_last_name(normalized_name: str) -> str:
@@ -109,7 +113,7 @@ def _row_for_key(dict_players: Mapping[str, Mapping[str, str]], key: str) -> lis
     ]
 
 
-def _rank_candidates(player: str, normalized_keys: Mapping[str, str]) -> list[tuple[float, str]]:
+def _rank_candidates(player: str, normalized_keys: Collection[str]) -> list[tuple[float, str]]:
     suggestions = [
         (jaro_winkler_similarity(player, candidate), candidate) for candidate in normalized_keys
     ]
@@ -121,36 +125,28 @@ def _log_best_candidate(
     player: str,
     best_candidate: str | None,
     best_score: float,
-    normalized_keys: Mapping[str, str],
 ) -> None:
     if best_candidate is None:
         return
-    best_candidate_name = normalized_keys[best_candidate]
     logger.warning(
         "%s unmatched; best candidate %s scored %.3f",
         player,
-        best_candidate_name,
+        best_candidate,
         best_score,
     )
 
 
-def _log_top_candidates(
-    player: str, suggestions: list[tuple[float, str]], normalized_keys: Mapping[str, str]
-) -> None:
-    top_candidates = ", ".join(
-        f"{normalized_keys[candidate]} ({score:.3f})" for score, candidate in suggestions[:3]
-    )
+def _log_top_candidates(player: str, suggestions: list[tuple[float, str]]) -> None:
+    top_candidates = ", ".join(f"{candidate} ({score:.3f})" for score, candidate in suggestions[:3])
     if top_candidates:
         logger.warning("%s unmatched; top candidates: %s", player, top_candidates)
 
 
-def _log_last_name_matches(player: str, normalized_keys: Mapping[str, str]) -> None:
+def _log_last_name_matches(player: str, normalized_keys: Collection[str]) -> None:
     last_name = _player_last_name(player)
     if not last_name:
         return
-    same_last = [
-        name for name in normalized_keys.values() if name.split() and name.split()[-1] == last_name
-    ]
+    same_last = [name for name in normalized_keys if name.split() and name.split()[-1] == last_name]
     if same_last:
         logger.warning(
             "%s unmatched; API contains last-name matches: %s",
@@ -161,12 +157,8 @@ def _log_last_name_matches(player: str, normalized_keys: Mapping[str, str]) -> N
         logger.warning("%s unmatched; API has no players with last name %s", player, last_name)
 
 
-def _log_close_suggestions(
-    player: str, suggestions: list[tuple[float, str]], normalized_keys: Mapping[str, str]
-) -> None:
-    close = [
-        (normalized_keys[candidate], score) for score, candidate in suggestions[:5] if score >= 0.85
-    ]
+def _log_close_suggestions(player: str, suggestions: list[tuple[float, str]]) -> None:
+    close = [(candidate, score) for score, candidate in suggestions[:5] if score >= 0.85]
     if close:
         close_text = ", ".join(f"{name} ({score:.3f})" for name, score in close)
         logger.warning("%s unmatched; suggestions above threshold: %s", player, close_text)
@@ -177,24 +169,58 @@ def _log_unmatched(
     best_candidate: str | None,
     best_score: float,
     suggestions: list[tuple[float, str]],
-    normalized_keys: Mapping[str, str],
+    normalized_keys: Collection[str],
 ) -> None:
-    _log_best_candidate(player, best_candidate, best_score, normalized_keys)
-    _log_top_candidates(player, suggestions, normalized_keys)
+    _log_best_candidate(player, best_candidate, best_score)
+    _log_top_candidates(player, suggestions)
     _log_last_name_matches(player, normalized_keys)
-    _log_close_suggestions(player, suggestions, normalized_keys)
+    _log_close_suggestions(player, suggestions)
+
+
+def _live_field_or_names_only(
+    payload: object, dict_players: Mapping[str, Mapping[str, str]]
+) -> LiveField:
+    """The parsed live field; if the library rejects the payload, a names-only stand-in.
+
+    The sheet needs only golfer names (to match against) and the stats already in
+    ``dict_players``, so a payload the library cannot parse (no ``others.iso``, say)
+    must not stop the sheet write. ``as_of`` of the stand-in is not meaningful.
+    """
+    try:
+        return parse_live_field(payload)
+    except ValueError as exc:
+        logger.warning("Live field did not parse (%s); matching sheet names on names only", exc)
+        absent = dict.fromkeys(
+            (
+                "dg_id",
+                "position",
+                "score_to_par",
+                "today",
+                "thru",
+                "tee_time",
+                "make_cut",
+                "win",
+                "top5",
+                "top10",
+                "top20",
+            )
+        )
+        golfers = tuple(LiveGolfer(name=name, **absent) for name in dict_players)
+        return LiveField(event_name=None, as_of=datetime.now(UTC), golfers=golfers)
 
 
 def get_dg_ranks(
     players: Collection[str],
+    field: LiveField,
     dict_players: Mapping[str, Mapping[str, str]],
 ) -> list[list[str]]:
-    """Compare DFS sheet player names against DataGolf stats.
+    """Compare DFS sheet player names against the DataGolf field.
 
     Args:
         players: Collection of player names from the DFS sheet.
-        dict_players: Mapping of normalized player names to DataGolf stats
-            built by `datagolf_api.build_players_dict`.
+        field: The parsed live field the sheet names are matched against.
+        dict_players: Mapping of DataGolf golfer names, as sent, to DataGolf
+            stats built by `datagolf_api.build_players_dict`.
 
     Returns:
         List of rows with [place, total_score, thru_hole, today_score,
@@ -202,36 +228,30 @@ def get_dg_ranks(
         with placeholders.
 
     Notes:
-        Uses Jaro-Winkler similarity to auto-match close names when the best
-        score is > 0.85 (see `jellyfish.jaro_winkler_similarity`).
+        Matching is `read_datagolf.live.match_golfers`: exact, then name
+        corrections, then one-to-one Jaro-Winkler matches above 0.85.
     """
     if not players:
         raise Exception("No data found.")
 
+    matches = match_golfers(players, field)
+    # Normalized DataGolf names, for the unmatched-golfer diagnostics only.
+    normalized_keys = {normalize_name(g.name) for g in field.golfers}
+
     values: list[list[str]] = []
-    normalized_keys: dict[str, str] = {}
-    for original_key in dict_players:
-        normalized_key = _normalize_player_name(original_key)
-        normalized_keys.setdefault(normalized_key, original_key)
-
     for player in players:
-        # normalize punctuation so exact matches don't require fuzzy fallback
-        player = _normalize_player_name(player)
-
-        exact_key = normalized_keys.get(player)
-        if exact_key is not None:
-            values.append(_row_for_key(dict_players, exact_key))
+        match = matches[player]
+        if match is not None and match.golfer.name in dict_players:
+            if match.matched_by == "fuzzy":
+                logger.info("%s: auto-matched to %s (%.3f)", player, match.golfer.name, match.score)
+            values.append(_row_for_key(dict_players, match.golfer.name))
             continue
 
-        suggestions = _rank_candidates(player, normalized_keys)
+        normalized = normalize_name(player)
+        suggestions = _rank_candidates(normalized, normalized_keys)
         best_score, best_candidate = suggestions[0] if suggestions else (0.0, None)
-        if best_candidate and best_score > 0.85:
-            matched_key = normalized_keys[best_candidate]
-            logger.info("%s: auto-matched to %s (%.3f)", player, matched_key, best_score)
-            values.append(_row_for_key(dict_players, matched_key))
-        else:
-            values.append(["???", "", "", "", ""])
-            _log_unmatched(player, best_candidate, best_score, suggestions, normalized_keys)
+        values.append(["???", "", "", "", ""])
+        _log_unmatched(normalized, best_candidate, best_score, suggestions, normalized_keys)
 
     return values
 
@@ -255,14 +275,6 @@ def main(argv: list[str] | None = None) -> None:
     if not should_run(force_run=args.force_run, settings=settings):
         logger.info("No live contests found; exiting.")
         return
-    correct_names = {
-        "TED POTTER JR": "TED POTTER JR.",
-        "BILLY HURLEY III": "BILLY HURLEY",
-        "SAMUEL STEVENS": "SAM STEVENS",
-        "MATTI SCHMID": "MATTIAS SCHMID",
-        "S.H. KIM": "SEONGHYEON KIM",
-    }
-
     # Fetch full data once; includes place/score/thru/today/cut for all players.
     logger.info("Fetching full live-model data for PGA")
     full_data = fetch_main_data(mode="full", tour="pga")
@@ -272,7 +284,8 @@ def main(argv: list[str] | None = None) -> None:
         with open(path, "w", encoding="utf-8") as fp:
             json.dump(full_data, fp, ensure_ascii=False)
         logger.info("Saved API response to %s", path)
-    dict_players = build_players_dict(full_data, full_data, correct_names)
+    dict_players = build_players_dict(full_data, full_data)
+    field = _live_field_or_names_only(full_data, dict_players)
     logger.info("Loaded %d players from API", len(dict_players))
 
     # create DFSsheet object
@@ -291,7 +304,7 @@ def main(argv: list[str] | None = None) -> None:
 
     # look up players from sheet in dg dict and write to sheet
     logger.info("Getting DG ranks for %d players", len(dict_players))
-    dg_ranks = get_dg_ranks(sheet_players, dict_players)
+    dg_ranks = get_dg_ranks(sheet_players, field, dict_players)
     if dg_ranks:
         logger.info("Writing %d player rows to sheet", len(dg_ranks))
         sheet.write_columns("F", "J", dg_ranks)
