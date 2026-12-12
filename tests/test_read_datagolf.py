@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from synthetic_live_payload import golfer_row, synthetic_payload
 
-import read_datagolf.cli.read_datagolf as read_datagolf
-import read_datagolf.datagolf_api as datagolf_api
+from read_datagolf import datagolf_api
+from read_datagolf.cli import read_datagolf
 from read_datagolf.live import parse_live_field
 
 

@@ -43,6 +43,7 @@ def test_importing_live_pulls_in_no_app_dependency(tmp_path):
         env={"PYTHONPATH": str(ROOT / "src")},
         capture_output=True,
         text=True,
+        check=False,
     )
 
     assert result.returncode == 0, result.stderr
@@ -60,6 +61,7 @@ def test_built_wheel_contains_the_name_corrections_file(tmp_path):
         ["uv", "build", "--wheel", "--out-dir", str(tmp_path), str(ROOT)],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
 

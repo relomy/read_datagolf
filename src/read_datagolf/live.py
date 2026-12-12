@@ -128,7 +128,7 @@ def _parse(payload: Any) -> LiveField:
         as_of = as_of.replace(tzinfo=UTC)
     main = payload["main"]
     if not isinstance(main, list):
-        raise ValueError("'main' is not a list")
+        raise TypeError("'main' is not a list")
     return LiveField(
         event_name=_event_name(others),
         as_of=as_of.astimezone(UTC),
@@ -307,7 +307,7 @@ class GolferMatch:
 def _parse_correction(entry: Any) -> NameCorrection:
     dg_id = entry.get("dg_id")
     if not isinstance(entry.get("dk_name"), str) or not isinstance(entry.get("dg_name"), str):
-        raise ValueError(f"name correction needs dk_name and dg_name: {entry!r}")
+        raise TypeError(f"name correction needs dk_name and dg_name: {entry!r}")
     if dg_id is not None and _dg_id(dg_id) is None:
         raise ValueError(f"name correction dg_id must be an integer: {entry!r}")
     return NameCorrection(dk_name=entry["dk_name"], dg_name=entry["dg_name"], dg_id=dg_id)

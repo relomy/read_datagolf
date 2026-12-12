@@ -232,7 +232,7 @@ def get_dg_ranks(
         corrections, then one-to-one Jaro-Winkler matches above 0.85.
     """
     if not players:
-        raise Exception("No data found.")
+        raise RuntimeError("No data found.")
 
     matches = match_golfers(players, field)
     # Normalized DataGolf names, for the unmatched-golfer diagnostics only.

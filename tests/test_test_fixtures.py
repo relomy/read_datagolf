@@ -2,8 +2,7 @@ import builtins
 import io
 import runpy
 
-import read_datagolf.datagolf_api as datagolf_api
-import read_datagolf.test_fixtures as test_fixtures
+from read_datagolf import datagolf_api, test_fixtures
 
 
 def _fake_open(*_args, **_kwargs):
