@@ -13,6 +13,23 @@ mandatory completion check is `scripts/check-quality.sh`.
 - Cron-safe wrapper: `read_datagolf.py`
 - Internal CLI: `src/read_datagolf/cli/read_datagolf.py`
 
+## Library use
+
+`read_datagolf.live` fetches and parses DataGolf's live PGA field. Its runtime
+dependencies are only `requests` and `jellyfish`; the sheet CLI's dependencies
+(Sheets, Selenium, BeautifulSoup, dfs-common) live in the `app` dependency
+group, which `uv sync` installs by default.
+
+```python
+from read_datagolf.live import fetch_live_field, parse_live_field
+
+field = fetch_live_field(timeout=5, retries=0)  # raises on any failure
+field = parse_live_field(saved_payload)  # pure; raises ValueError if malformed
+```
+
+`retries` counts attempts after the first. A missing or `NaN` value is `None`;
+probabilities are fractions.
+
 ## Requirements
 
 - Python `>=3.13,<3.14`

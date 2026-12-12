@@ -17,6 +17,7 @@ from jellyfish import jaro_winkler_similarity
 from read_datagolf import config as app_config
 from read_datagolf import logging as app_logging
 from read_datagolf.datagolf_api import build_cutline_probs, build_players_dict, fetch_main_data
+from read_datagolf.live import normalize_player_name as _normalize_player_name
 from read_datagolf.sheets_service import build_dfs_sheet_service
 
 logger = logging.getLogger(__name__)
@@ -44,10 +45,6 @@ def get_live_golf_contest():
     if contest and contest.status == "LIVE":
         return contest
     return None
-
-
-def _normalize_player_name(name: str) -> str:
-    return name.upper().replace("-", "").replace(".", "")
 
 
 def _player_last_name(normalized_name: str) -> str:

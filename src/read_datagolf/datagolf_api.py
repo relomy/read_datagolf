@@ -1,75 +1,31 @@
 """Helpers for reading and normalizing DataGolf live model API responses."""
 
-import importlib
 import json
 import logging
-import re
-import time
 from typing import Any
 
-try:
-    requests: Any = importlib.import_module("requests")
-except ModuleNotFoundError:  # pragma: no cover - only used in offline test runs
-    requests = None
+from read_datagolf.live import (
+    BASE_URL,
+    LIVE_URL,
+    last_first_to_display,
+    normalize_display_name,
+)
+from read_datagolf.live import request_json as _request_jsonp
 
-BASE_URL = "https://letzig.datagolf.com/live-model"
 DEFAULT_TIMEOUT = 10
-DEFAULT_RETRIES = 3
+DEFAULT_RETRIES = 2  # retries after the first attempt: 3 attempts in all
 DEFAULT_BACKOFF = 0.5
 
 logger = logging.getLogger(__name__)
 
 
-def _parse_jsonp(text: str) -> Any:
-    """Parse JSONP payloads by stripping the callback wrapper."""
-    start = text.find("(")
-    end = text.rfind(")")
-    if start == -1 or end == -1 or end <= start:
-        raise ValueError("Invalid JSONP response")
-    payload = text[start + 1 : end]
-    return json.loads(payload)
-
-
-def _parse_json_or_jsonp(text: str) -> Any:
-    """Handle either plain JSON or JSONP."""
-    stripped = text.lstrip()
-    if stripped.startswith("{") or stripped.startswith("["):
-        return json.loads(stripped)
-    return _parse_jsonp(text)
-
-
-def _request_jsonp(
-    url: str,
-    params: dict[str, Any] | None = None,
-    timeout: int = DEFAULT_TIMEOUT,
+def fetch_main_data(
+    tour: str = "pga",
+    mode: str = "mini",
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
     retries: int = DEFAULT_RETRIES,
-    backoff: float = DEFAULT_BACKOFF,
-    session: Any | None = None,
 ) -> Any:
-    """Fetch JSONP from url with simple retry/backoff and parse to JSON."""
-    if requests is None:
-        raise ModuleNotFoundError("requests is required for live API calls")
-    last_exc: Exception | None = None
-    sess = session or requests.Session()
-    for attempt in range(retries):
-        try:
-            if attempt == 0:
-                logger.info("Requesting %s", url)
-            else:
-                logger.warning("Retrying %s (attempt %d)", url, attempt + 1)
-            resp = sess.get(url, params=params, timeout=timeout)
-            resp.raise_for_status()
-            return _parse_json_or_jsonp(resp.text)
-        except Exception as exc:  # surface last failure after retries
-            last_exc = exc
-            if attempt < retries - 1:
-                time.sleep(backoff * (2**attempt))
-    if last_exc is None:
-        raise RuntimeError("request failed without exception")
-    raise last_exc
-
-
-def fetch_main_data(tour: str = "pga", mode: str = "mini") -> Any:
     """Fetch live model main data.
 
     Args:
@@ -85,9 +41,11 @@ def fetch_main_data(tour: str = "pga", mode: str = "mini") -> Any:
     """
     if mode == "mini":
         url = f"{BASE_URL}/get-main-data/mini"
+    elif tour == "pga":
+        url = LIVE_URL
     else:
         url = f"{BASE_URL}/get-main-data/{tour}"
-    return _request_jsonp(url)
+    return _request_jsonp(url, timeout=timeout, retries=retries, backoff=DEFAULT_BACKOFF)
 
 
 def fetch_player_data(players_last_first: list[str]) -> dict[str, Any]:
@@ -103,7 +61,13 @@ def fetch_player_data(players_last_first: list[str]) -> dict[str, Any]:
         return {}
     url = f"{BASE_URL}/get-player-data"
     params = {"players": json.dumps(players_last_first)}
-    return _request_jsonp(url, params=params)
+    return _request_jsonp(
+        url,
+        params=params,
+        timeout=DEFAULT_TIMEOUT,
+        retries=DEFAULT_RETRIES,
+        backoff=DEFAULT_BACKOFF,
+    )
 
 
 def extract_players_last_first(main_data: Any, tour: str = "pga") -> list[str]:
@@ -146,7 +110,7 @@ def build_players_dict(
         today_map.update(_build_today_map({"main": player_data["main"]}))
 
     for row in _iter_player_rows(main_data):
-        display_name = _normalize_display_name(row["display_name"])
+        display_name = normalize_display_name(row["display_name"])
         if display_name in correct_names:
             display_name = correct_names[display_name]
 
@@ -207,7 +171,7 @@ def _iter_player_rows(main_data: dict[str, Any]) -> list[dict[str, str]]:
     rows = []
     for row in main_data.get("main", []):
         last_first = row.get("name", "")
-        display = _last_first_to_display(last_first)
+        display = last_first_to_display(last_first)
         thru = row.get("thru", "")
         teetime = row.get("teetime")
         if str(thru) == "0":
@@ -285,20 +249,6 @@ def _lookup_today(today_map: dict[str, str], last_first: str, display_name: str)
         if key and key in today_map:
             return today_map[key]
     return None
-
-
-def _normalize_display_name(name: str) -> str:
-    name = re.sub(r" *\\(\\w+\\) *", "", name)
-    name = name.upper().replace("-", "")
-    name = re.sub(r"\\s+", " ", name).strip()
-    return name
-
-
-def _last_first_to_display(name: str) -> str:
-    if "," in name:
-        last, first = [part.strip() for part in name.split(",", 1)]
-        return f"{first} {last}".strip()
-    return name
 
 
 def _name_key(name: str) -> str:

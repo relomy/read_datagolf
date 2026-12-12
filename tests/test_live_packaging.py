@@ -1,0 +1,44 @@
+"""The library must stay installable and importable without the sheet app's dependencies."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FORBIDDEN_IMPORTS = ("dfs_common", "googleapiclient", "oauth2client", "selenium", "bs4", "dotenv")
+
+
+def test_runtime_dependencies_are_only_requests_and_jellyfish():
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+
+    names = {dep.split(">")[0].split("=")[0].strip() for dep in project["dependencies"]}
+
+    assert names == {"requests", "jellyfish"}
+
+
+def test_app_group_is_installed_by_default():
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text())
+
+    assert "app" in config["tool"]["uv"]["default-groups"]
+    assert "dfs-common" in config["dependency-groups"]["app"]
+
+
+def test_importing_live_pulls_in_no_app_dependency(tmp_path):
+    code = (
+        "import sys, read_datagolf.live; "
+        f"bad = [m for m in {FORBIDDEN_IMPORTS!r} if m in sys.modules]; "
+        "sys.exit(','.join(bad) if bad else 0)"
+    )
+
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,  # the repo root holds a read_datagolf.py wrapper that shadows the package
+        env={"PYTHONPATH": str(ROOT / "src")},
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr

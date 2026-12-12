@@ -1,29 +1,33 @@
 [project]
 name = "read-datagolf"
-version = "0.0.0"
+version = "0.1.0"
 description = "Read DataGolf live model data and upload results to a DFS spreadsheet."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "requests>=2.33.0",
-  "beautifulsoup4",
-  "soupsieve>=2.8.4",
-  "selenium",
-  "google-api-python-client",
-  "oauth2client",
   "jellyfish",
-  "python-dotenv>=1.2.2",
-  "dfs-common",
-  "cryptography>=50.0.0",
-  "httplib2>=0.32.0",
-  "idna>=3.15",
-  "pyasn1>=0.6.4",
-  "urllib3>=2.7.0",
 ]
 
 [dependency-groups]
 test = [
     "pytest>=9.0.3",
+]
+# The sheet CLI's dependencies. Installed by default; other projects that
+# depend on read_datagolf as a library do not get them.
+app = [
+    "beautifulsoup4",
+    "soupsieve>=2.8.4",
+    "selenium",
+    "google-api-python-client",
+    "oauth2client",
+    "python-dotenv>=1.2.2",
+    "dfs-common",
+    "cryptography>=50.0.0",
+    "httplib2>=0.32.0",
+    "idna>=3.15",
+    "pyasn1>=0.6.4",
+    "urllib3>=2.7.0",
 ]
 quality = [
     "xenon>=0.9.3",
@@ -34,7 +38,7 @@ quality = [
 
 [tool.uv]
 package = true
-default-groups = ["test"]
+default-groups = ["test", "app"]
 
 [tool.uv.sources]
 dfs-common = { git = "https://github.com/relomy/dfs-common", tag = "v0.1.3" }
