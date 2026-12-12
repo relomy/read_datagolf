@@ -1,4 +1,4 @@
-"""Fetch and parse DataGolf's live PGA field. Depends only on ``requests``."""
+"""Fetch and parse DataGolf's live PGA field. Depends only on ``requests`` and ``jellyfish``."""
 
 from __future__ import annotations
 
@@ -167,12 +167,11 @@ def request_json(
     timeout: float,
     retries: int,
     params: dict[str, Any] | None = None,
-    backoff: float = DEFAULT_BACKOFF,
     session: Any | None = None,
 ) -> Any:
     """GET ``url`` and parse the body, retrying up to ``retries`` extra times.
 
-    ``timeout`` is passed to every attempt. Sleeps ``backoff * 2**n`` between
+    ``timeout`` is passed to every attempt. Sleeps ``DEFAULT_BACKOFF * 2**n`` seconds between
     attempts. Raises the last failure when every attempt fails.
     """
     sess = session or requests.Session()
@@ -189,28 +188,14 @@ def request_json(
         except Exception:
             if attempt == attempts - 1:
                 raise
-            time.sleep(backoff * (2**attempt))
+            time.sleep(DEFAULT_BACKOFF * (2**attempt))
     raise AssertionError("unreachable")  # pragma: no cover
-
-
-def fetch_payload(
-    *,
-    timeout: float,
-    retries: int,
-    backoff: float = DEFAULT_BACKOFF,
-    session: Any | None = None,
-) -> Any:
-    """Fetch the raw live PGA payload (for callers that also save or reformat it)."""
-    return request_json(
-        LIVE_URL, timeout=timeout, retries=retries, backoff=backoff, session=session
-    )
 
 
 def fetch_live_field(
     *,
     timeout: float,
     retries: int,
-    backoff: float = DEFAULT_BACKOFF,
     session: Any | None = None,
 ) -> LiveField:
     """Fetch and parse the whole live PGA field.
@@ -219,7 +204,7 @@ def fetch_live_field(
     ``retries`` after the first attempt. Raises on any network, HTTP or parse
     failure; never returns partial data.
     """
-    payload = fetch_payload(timeout=timeout, retries=retries, backoff=backoff, session=session)
+    payload = request_json(LIVE_URL, timeout=timeout, retries=retries, session=session)
     return parse_live_field(payload)
 
 
@@ -248,14 +233,6 @@ _TRANSLITERATIONS = str.maketrans(
 )
 
 
-def last_first_to_display(name: str) -> str:
-    """Reorder "Last, First" to "First Last"; other names pass through."""
-    if "," in name:
-        last, first = [part.strip() for part in name.split(",", 1)]
-        return f"{first} {last}".strip()
-    return name
-
-
 def _fold(text: str) -> str:
     """Casefold, transliterate ø-type letters, strip accents and punctuation."""
     text = text.casefold().translate(_TRANSLITERATIONS)
@@ -268,14 +245,17 @@ def _is_suffix(text: str) -> bool:
     return _fold(text).strip() in _SUFFIXES
 
 
-def _reorder_last_first(name: str) -> str:
-    """ "Last, First" becomes "First Last"; a lone trailing ", Jr" is left in place."""
+def last_first_to_display(name: str) -> str:
+    """ "Last, First" becomes "First Last"; other names pass through.
+
+    A lone trailing suffix ("Hale, Jr") stays in place: "Hale Jr".
+    """
     if "," not in name:
         return name
     last, first = (part.strip() for part in name.split(",", 1))
     if _is_suffix(first):
         return f"{last} {first}"
-    return f"{first} {last}"
+    return f"{first} {last}".strip()
 
 
 def normalize_name(name: str) -> str:
@@ -287,7 +267,7 @@ def normalize_name(name: str) -> str:
     collapsed and the result is casefolded.
     """
     name = _PARENTHETICAL.sub(" ", name)
-    tokens = _fold(_reorder_last_first(name)).split()
+    tokens = _fold(last_first_to_display(name)).split()
     while len(tokens) > 1 and tokens[-1] in _SUFFIXES:
         tokens.pop()
     return " ".join(tokens)
@@ -328,7 +308,7 @@ def _parse_correction(entry: Any) -> NameCorrection:
     dg_id = entry.get("dg_id")
     if not isinstance(entry.get("dk_name"), str) or not isinstance(entry.get("dg_name"), str):
         raise ValueError(f"name correction needs dk_name and dg_name: {entry!r}")
-    if dg_id is not None and (isinstance(dg_id, bool) or not isinstance(dg_id, int)):
+    if dg_id is not None and _dg_id(dg_id) is None:
         raise ValueError(f"name correction dg_id must be an integer: {entry!r}")
     return NameCorrection(dk_name=entry["dk_name"], dg_name=entry["dg_name"], dg_id=dg_id)
 
@@ -346,30 +326,34 @@ def _find_by_id(dg_id: int | None, available: dict[int, LiveGolfer]) -> int | No
     return next((slot for slot, g in available.items() if g.dg_id == dg_id), None)
 
 
-def _find_by_name(dg_name: str, available: dict[int, LiveGolfer]) -> int | None:
+def _find_by_name(
+    dg_name: str, available: dict[int, LiveGolfer], names: Sequence[str]
+) -> int | None:
     key = normalize_name(dg_name)
-    found = [slot for slot, g in available.items() if normalize_name(g.name) == key]
+    found = [slot for slot in available if names[slot] == key]
     return found[0] if len(found) == 1 else None
 
 
 def _apply_correction(
-    entries: Sequence[NameCorrection], available: dict[int, LiveGolfer]
+    entries: Sequence[NameCorrection], available: dict[int, LiveGolfer], names: Sequence[str]
 ) -> LiveGolfer | None:
     """Pair via the first entry that resolves (by DataGolf id, then name); ``available`` loses it."""
     for entry in entries:
         slot = _find_by_id(entry.dg_id, available)
         if slot is None:
-            slot = _find_by_name(entry.dg_name, available)
+            slot = _find_by_name(entry.dg_name, available, names)
         if slot is not None:
             return available.pop(slot)
     return None
 
 
-def _exact_pass(keys: dict[str, str], available: dict[int, LiveGolfer]) -> dict[str, LiveGolfer]:
+def _exact_pass(
+    keys: dict[str, str], available: dict[int, LiveGolfer], names: Sequence[str]
+) -> dict[str, LiveGolfer]:
     """Pair equal normalized names; a name two DataGolf golfers share pairs with no one."""
     holders: dict[str, list[int]] = {}
-    for slot, golfer in available.items():
-        holders.setdefault(normalize_name(golfer.name), []).append(slot)
+    for slot in available:
+        holders.setdefault(names[slot], []).append(slot)
     paired: dict[str, LiveGolfer] = {}
     for dk_name, key in keys.items():
         slots = holders.get(key, [])
@@ -382,6 +366,7 @@ def _correction_pass(
     keys: dict[str, str],
     entries: Sequence[NameCorrection],
     available: dict[int, LiveGolfer],
+    names: Sequence[str],
 ) -> tuple[dict[str, LiveGolfer], dict[str, str]]:
     """Apply corrections; returns the pairs and the names that have a correction entry.
 
@@ -393,21 +378,21 @@ def _correction_pass(
     covered = {name: key for name, key in keys.items() if key in by_key}
     paired: dict[str, LiveGolfer] = {}
     for dk_name, key in covered.items():
-        golfer = _apply_correction(by_key[key], available)
+        golfer = _apply_correction(by_key[key], available, names)
         if golfer is not None:
             paired[dk_name] = golfer
     return paired, covered
 
 
 def _fuzzy_pass(
-    keys: dict[str, str], available: dict[int, LiveGolfer]
+    keys: dict[str, str], available: dict[int, LiveGolfer], names: Sequence[str]
 ) -> dict[str, tuple[LiveGolfer, float]]:
     """Greedy one-to-one pairing from the highest score down; ties break by name."""
     candidates = sorted(
         (-score, dk_name, golfer.name, slot)
         for dk_name, key in keys.items()
         for slot, golfer in available.items()
-        if (score := jaro_winkler_similarity(key, normalize_name(golfer.name))) > FUZZY_THRESHOLD
+        if (score := jaro_winkler_similarity(key, names[slot])) > FUZZY_THRESHOLD
     )
     paired: dict[str, tuple[LiveGolfer, float]] = {}
     taken: set[int] = set()
@@ -417,6 +402,11 @@ def _fuzzy_pass(
         paired[dk_name] = (available[slot], -negative_score)
         taken.add(slot)
     return paired
+
+
+def _normalized_names(field: LiveField) -> list[str]:
+    """Each golfer's normalized name, by slot, so no pass recomputes it."""
+    return [normalize_name(g.name) for g in field.golfers]
 
 
 def match_golfers(
@@ -444,17 +434,18 @@ def match_golfers(
     entries = load_name_corrections() if corrections is None else corrections
     keys = {name: normalize_name(name) for name in dict.fromkeys(dk_names)}
     available = dict(enumerate(field.golfers))
+    names = _normalized_names(field)
     result: dict[str, GolferMatch | None] = dict.fromkeys(keys)
 
-    for dk_name, golfer in _exact_pass(keys, available).items():
+    for dk_name, golfer in _exact_pass(keys, available, names).items():
         result[dk_name] = GolferMatch(golfer, "exact")
     rest = {name: key for name, key in keys.items() if result[name] is None}
 
-    corrected, covered = _correction_pass(rest, entries, available)
+    corrected, covered = _correction_pass(rest, entries, available, names)
     for dk_name, golfer in corrected.items():
         result[dk_name] = GolferMatch(golfer, "correction")
 
     uncovered = {name: key for name, key in rest.items() if name not in covered}
-    for dk_name, (golfer, score) in _fuzzy_pass(uncovered, available).items():
+    for dk_name, (golfer, score) in _fuzzy_pass(uncovered, available, names).items():
         result[dk_name] = GolferMatch(golfer, "fuzzy", score)
     return result

@@ -512,8 +512,10 @@ version = "0.1.0"
 source = { editable = "." }
 default-groups = ["app", "test"]
 dependencies = [
+    { name = "idna" },
     { name = "jellyfish" },
     { name = "requests" },
+    { name = "urllib3" },
 ]
 
 [package.dev-dependencies]
@@ -523,13 +525,11 @@ app = [
     { name = "dfs-common" },
     { name = "google-api-python-client" },
     { name = "httplib2" },
-    { name = "idna" },
     { name = "oauth2client" },
     { name = "pyasn1" },
     { name = "python-dotenv" },
     { name = "selenium" },
     { name = "soupsieve" },
-    { name = "urllib3" },
 ]
 quality = [
     { name = "complexity-ratchet" },
@@ -543,8 +543,10 @@ test = [
 
 [package.metadata]
 requires-dist = [
+    { name = "idna", specifier = ">=3.15" },
     { name = "jellyfish" },
     { name = "requests", specifier = ">=2.33.0" },
+    { name = "urllib3", specifier = ">=2.7.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -554,13 +556,11 @@ app = [
     { name = "dfs-common", git = "https://github.com/relomy/dfs-common?tag=v0.1.3" },
     { name = "google-api-python-client" },
     { name = "httplib2", specifier = ">=0.32.0" },
-    { name = "idna", specifier = ">=3.15" },
     { name = "oauth2client" },
     { name = "pyasn1", specifier = ">=0.6.4" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "selenium" },
     { name = "soupsieve", specifier = ">=2.8.4" },
-    { name = "urllib3", specifier = ">=2.7.0" },
 ]
 quality = [
     { name = "complexity-ratchet", git = "https://github.com/relomy/complexity-ratchet?tag=v0.1.0" },

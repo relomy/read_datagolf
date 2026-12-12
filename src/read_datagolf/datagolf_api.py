@@ -4,12 +4,11 @@ import json
 import logging
 from typing import Any
 
-from read_datagolf.live import BASE_URL, LIVE_URL, last_first_to_display
-from read_datagolf.live import request_json as _request_jsonp
+from read_datagolf.live import BASE_URL, last_first_to_display, request_json
 
 DEFAULT_TIMEOUT = 10
-DEFAULT_RETRIES = 2  # retries after the first attempt: 3 attempts in all
-DEFAULT_BACKOFF = 0.5
+# Retries after the first attempt (`live.request_json` semantics): 3 attempts in all.
+DEFAULT_RETRIES = 2
 
 logger = logging.getLogger(__name__)
 
@@ -36,11 +35,9 @@ def fetch_main_data(
     """
     if mode == "mini":
         url = f"{BASE_URL}/get-main-data/mini"
-    elif tour == "pga":
-        url = LIVE_URL
     else:
         url = f"{BASE_URL}/get-main-data/{tour}"
-    return _request_jsonp(url, timeout=timeout, retries=retries, backoff=DEFAULT_BACKOFF)
+    return request_json(url, timeout=timeout, retries=retries)
 
 
 def fetch_player_data(players_last_first: list[str]) -> dict[str, Any]:
@@ -56,13 +53,7 @@ def fetch_player_data(players_last_first: list[str]) -> dict[str, Any]:
         return {}
     url = f"{BASE_URL}/get-player-data"
     params = {"players": json.dumps(players_last_first)}
-    return _request_jsonp(
-        url,
-        params=params,
-        timeout=DEFAULT_TIMEOUT,
-        retries=DEFAULT_RETRIES,
-        backoff=DEFAULT_BACKOFF,
-    )
+    return request_json(url, params=params, timeout=DEFAULT_TIMEOUT, retries=DEFAULT_RETRIES)
 
 
 def extract_players_last_first(main_data: Any, tour: str = "pga") -> list[str]:

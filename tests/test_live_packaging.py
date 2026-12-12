@@ -12,12 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN_IMPORTS = ("dfs_common", "googleapiclient", "oauth2client", "selenium", "bs4", "dotenv")
 
 
-def test_runtime_dependencies_are_only_requests_and_jellyfish():
+def test_runtime_dependencies_are_requests_jellyfish_and_the_security_floors():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
 
     names = {dep.split(">")[0].split("=")[0].strip() for dep in project["dependencies"]}
 
-    assert names == {"requests", "jellyfish"}
+    # urllib3 and idna are requests' own dependencies, pinned only for their security floors.
+    assert names == {"requests", "jellyfish", "urllib3", "idna"}
+    assert "urllib3>=2.7.0" in project["dependencies"]
+    assert "idna>=3.15" in project["dependencies"]
 
 
 def test_app_group_is_installed_by_default():

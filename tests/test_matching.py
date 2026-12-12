@@ -272,11 +272,11 @@ def test_packaged_corrections_hold_the_five_existing_fixes():
     corrections = {c.dk_name: c.dg_name for c in live.load_name_corrections()}
 
     assert corrections == {
-        "Ted Potter Jr.": "Ted Potter Jr",
-        "Billy Hurley": "Billy Hurley III",
-        "Sam Stevens": "Samuel Stevens",
-        "Mattias Schmid": "Matti Schmid",
-        "Seonghyeon Kim": "S.H. Kim",
+        "Ted Potter Jr.": "Potter Jr, Ted",
+        "Billy Hurley": "Hurley III, Billy",
+        "Sam Stevens": "Stevens, Samuel",
+        "Mattias Schmid": "Schmid, Matti",
+        "Seonghyeon Kim": "Kim, S.H.",
     }
     assert all(c.dg_id is None for c in live.load_name_corrections())
 

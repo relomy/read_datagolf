@@ -10,7 +10,7 @@ def test_fetch_main_data_url_selection(monkeypatch):
         seen.append(url)
         return {"ok": True}
 
-    monkeypatch.setattr(api, "_request_jsonp", fake_request)
+    monkeypatch.setattr(api, "request_json", fake_request)
 
     assert api.fetch_main_data() == {"ok": True}
     assert api.fetch_main_data(mode="full", tour="korn") == {"ok": True}
@@ -28,7 +28,7 @@ def test_fetch_main_data_keeps_three_attempts_and_ten_second_timeout_by_default(
         seen.update(kwargs)
         return {}
 
-    monkeypatch.setattr(api, "_request_jsonp", fake_request)
+    monkeypatch.setattr(api, "request_json", fake_request)
 
     api.fetch_main_data(mode="full", tour="pga")
 
@@ -37,7 +37,7 @@ def test_fetch_main_data_keeps_three_attempts_and_ten_second_timeout_by_default(
 
 
 def test_fetch_player_data_empty_short_circuits(monkeypatch):
-    monkeypatch.setattr(api, "_request_jsonp", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(api, "request_json", lambda *_args, **_kwargs: None)
     assert api.fetch_player_data([]) == {}
 
 
@@ -49,7 +49,7 @@ def test_fetch_player_data_builds_params(monkeypatch):
         seen["params"] = params
         return {"ok": True}
 
-    monkeypatch.setattr(api, "_request_jsonp", fake_request)
+    monkeypatch.setattr(api, "request_json", fake_request)
 
     players = ["Doe, John", "Roe, Jane"]
     assert api.fetch_player_data(players) == {"ok": True}

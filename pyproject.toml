@@ -7,6 +7,9 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
   "requests>=2.33.0",
   "jellyfish",
+  # Security floors for the transitive dependencies of requests.
+  "urllib3>=2.7.0",
+  "idna>=3.15",
 ]
 
 [dependency-groups]
@@ -25,9 +28,7 @@ app = [
     "dfs-common",
     "cryptography>=50.0.0",
     "httplib2>=0.32.0",
-    "idna>=3.15",
     "pyasn1>=0.6.4",
-    "urllib3>=2.7.0",
 ]
 quality = [
     "xenon>=0.9.3",

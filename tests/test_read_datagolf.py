@@ -323,3 +323,33 @@ def test_main_block_runs(monkeypatch):
         sys.path.remove(src_path)
     sys.path.append(src_path)
     runpy.run_path(str(wrapper_path), run_name="__main__")
+
+
+@pytest.mark.parametrize(
+    "mangle",
+    [
+        lambda payload: payload.pop("others"),
+        lambda payload: payload["others"].pop("iso"),
+        lambda payload: payload["others"].update(iso="not a time"),
+    ],
+    ids=["no-others", "no-iso", "bad-iso"],
+)
+def test_main_still_writes_the_sheet_when_the_live_field_does_not_parse(monkeypatch, mangle):
+    """The CLI only needs names and stats; a payload the library rejects must not stop it."""
+    payload = synthetic_payload()  # a fresh copy each call
+    payload["main"] = [golfer_row(1, "Doe, John", current_pos="1")]
+    mangle(payload)
+    sheets = []
+
+    def build_sheet(sport, **_kwargs):
+        sheets.append(FakeSheetService(None, sport))
+        return sheets[-1]
+
+    monkeypatch.setattr(read_datagolf, "fetch_main_data", lambda *args, **kwargs: payload)
+    monkeypatch.setattr(read_datagolf, "build_dfs_sheet_service", build_sheet)
+
+    read_datagolf.main(["--force-run"])
+
+    writes = {(start, end): values for start, end, values, _ in sheets[0].writes}
+    assert writes[("F", "J")][0][0] == "1"  # JOHN DOE matched by exact name
+    assert writes[("F", "J")][1] == ["???", "", "", "", ""]

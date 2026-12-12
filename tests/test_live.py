@@ -264,10 +264,10 @@ def test_fetch_retries_the_callers_count_with_backoff_then_succeeds(sleeps):
         ]
     )
 
-    field = live.fetch_live_field(timeout=5, retries=2, session=session, backoff=0.5)
+    field = live.fetch_live_field(timeout=5, retries=2, session=session)
 
     assert len(session.calls) == 3
-    assert sleeps == [0.5, 1.0]
+    assert sleeps == [live.DEFAULT_BACKOFF, live.DEFAULT_BACKOFF * 2]
     assert len(field.golfers) == 4
 
 
