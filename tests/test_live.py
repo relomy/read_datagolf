@@ -297,3 +297,36 @@ def test_fetch_raises_when_the_payload_has_the_wrong_shape(sleeps):
 def test_last_first_to_display():
     assert live.last_first_to_display("Doe, John") == "John Doe"
     assert live.last_first_to_display("Single") == "Single"
+
+
+class _FakeResource:
+    def __init__(self, text: str) -> None:
+        self._text = text
+
+    def joinpath(self, _name: str) -> _FakeResource:
+        return self
+
+    def read_text(self, _encoding: str) -> str:
+        return self._text
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"dk_name": 1, "dg_name": "A B"},
+        {"dk_name": "A B", "dg_name": None},
+        {"dk_name": "A B", "dg_name": "A B", "dg_id": "abc"},
+    ],
+)
+def test_load_name_corrections_malformed_raises_value_error(
+    monkeypatch: pytest.MonkeyPatch, entry: dict[str, object]
+) -> None:
+    import json
+
+    live.load_name_corrections.cache_clear()
+    monkeypatch.setattr(live.resources, "files", lambda _pkg: _FakeResource(json.dumps([entry])))
+    try:
+        with pytest.raises(ValueError, match="name correction"):
+            live.load_name_corrections()
+    finally:
+        live.load_name_corrections.cache_clear()

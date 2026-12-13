@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 from typing import Any
 
 from read_datagolf.live import BASE_URL, last_first_to_display, request_json
@@ -265,7 +266,7 @@ def _format_score(value: Any) -> str:
         num = float(value)
     except (TypeError, ValueError):
         return ""
-    if num != num:
+    if math.isnan(num):
         return ""
     if abs(num) < 1e-9:
         return "E"

@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from synthetic_live_payload import golfer_row, synthetic_payload
 
-import read_datagolf.cli.read_datagolf as read_datagolf
-import read_datagolf.datagolf_api as datagolf_api
+from read_datagolf import datagolf_api
+from read_datagolf.cli import read_datagolf
 from read_datagolf.live import parse_live_field
 
 
@@ -50,7 +50,7 @@ DOE_ROW = ["1", "-1", "F", "-2", "10%"]
 def test_get_dg_ranks_empty_players():
     field, dict_players = _live_inputs(DOE)
 
-    with pytest.raises(Exception, match="No data found"):
+    with pytest.raises(RuntimeError, match="No data found"):
         read_datagolf.get_dg_ranks([], field, dict_players)
 
 
