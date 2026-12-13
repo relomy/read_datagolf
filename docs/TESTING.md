@@ -66,7 +66,7 @@ For temporary local development against unpublished `dfs_common` changes,
 
 ## py-standard
 
-The repo follows [py-standard](https://github.com/relomy/py-standard) `v0.3.0`
+The repo follows [py-standard](https://github.com/relomy/py-standard) `v0.3.1`
 (shared Ruff base, canonical `[tool.ty]` settings, tool pins). The base Ruff rules
 are listed inline in `[tool.ruff.lint] extend-select` in `pyproject.toml`; nothing is
 copied or inherited, and `py-standard-check` verifies the list.
@@ -75,7 +75,7 @@ copied or inherited, and `py-standard-check` verifies the list.
 Contributors can run the local mode after `uv sync --locked --all-groups`:
 
 ```bash
-uvx --from git+https://github.com/relomy/py-standard@v0.3.0 py-standard-check --local
+uvx --from git+https://github.com/relomy/py-standard@v0.3.1 py-standard-check --local
 ```
 
 Local mode also compares `.venv` with `uv.lock`; the fix for any mismatch is
