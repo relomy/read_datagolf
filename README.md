@@ -16,7 +16,7 @@ mandatory completion check is `scripts/check-quality.sh`.
 ## Library use
 
 `read_datagolf.live` fetches and parses DataGolf's live PGA field. Its runtime
-dependencies are `requests` and `jellyfish` (plus `urllib3` and `idna`, pinned
+dependencies are `requests` and `jellyfish` (plus `urllib3`, `certifi` and `idna`, pinned
 only for their security floors); the sheet CLI's dependencies (Sheets, Selenium,
 BeautifulSoup, dfs-common) live in the `app` dependency group, which `uv sync`
 installs by default.
