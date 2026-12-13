@@ -8,7 +8,8 @@ dependencies = [
   "requests>=2.33.0",
   "jellyfish",
   # Security floors for the transitive dependencies of requests.
-  "urllib3>=2.7.0",
+  "urllib3>=2.8.0",
+  "certifi>=2026.10.18",
   "idna>=3.15",
 ]
 
@@ -20,7 +21,7 @@ test = [
 # depend on read_datagolf as a library do not get them.
 app = [
     "beautifulsoup4",
-    "soupsieve>=2.8.4",
+    "soupsieve>=4.0.0",
     "selenium",
     "google-api-python-client",
     "oauth2client",
@@ -28,7 +29,7 @@ app = [
     "dfs-common",
     "cryptography>=50.0.0",
     "httplib2>=0.32.0",
-    "pyasn1>=0.6.4",
+    "pyasn1>=0.6.5",
 ]
 quality = [
     "xenon==0.9.3",

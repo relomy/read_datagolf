@@ -17,10 +17,10 @@ def test_runtime_dependencies_are_requests_jellyfish_and_the_security_floors():
 
     names = {dep.split(">")[0].split("=")[0].strip() for dep in project["dependencies"]}
 
-    # urllib3 and idna are requests' own dependencies, pinned only for their security floors.
-    assert names == {"requests", "jellyfish", "urllib3", "idna"}
-    assert "urllib3>=2.7.0" in project["dependencies"]
-    assert "idna>=3.15" in project["dependencies"]
+    # urllib3, certifi and idna are requests' own dependencies, pinned only for their security floors.
+    assert names == {"requests", "jellyfish", "urllib3", "certifi", "idna"}
+    floors = {"urllib3>=2.8.0", "certifi>=2026.10.18", "idna>=3.15"}
+    assert floors <= set(project["dependencies"])
 
 
 def test_app_group_is_installed_by_default():

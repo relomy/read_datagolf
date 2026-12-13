@@ -12,7 +12,7 @@
   complexity-ratchet. `app` holds the sheet CLI's dependencies (BeautifulSoup,
   Selenium, the Google API clients, `python-dotenv`, `dfs-common` and their
   security floors); the library `read_datagolf.live` needs only the core
-  `requests`, `jellyfish`, `urllib3` and `idna`. To check the library alone,
+  `requests`, `jellyfish`, `urllib3`, `certifi` and `idna`. To check the library alone,
   use `uv sync --locked --no-default-groups` or a clean virtualenv.
 - Dependency: `dfs-common` from `relomy/dfs-common` (git dependency pinned
   to a release tag, currently `v0.1.3`; see `pyproject.toml:[tool.uv.sources]`)

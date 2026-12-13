@@ -512,6 +512,7 @@ version = "0.1.0"
 source = { editable = "." }
 default-groups = ["app", "test"]
 dependencies = [
+    { name = "certifi" },
     { name = "idna" },
     { name = "jellyfish" },
     { name = "requests" },
@@ -543,10 +544,11 @@ test = [
 
 [package.metadata]
 requires-dist = [
+    { name = "certifi", specifier = ">=2026.10.18" },
     { name = "idna", specifier = ">=3.15" },
     { name = "jellyfish" },
     { name = "requests", specifier = ">=2.33.0" },
-    { name = "urllib3", specifier = ">=2.7.0" },
+    { name = "urllib3", specifier = ">=2.8.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -557,10 +559,10 @@ app = [
     { name = "google-api-python-client" },
     { name = "httplib2", specifier = ">=0.32.0" },
     { name = "oauth2client" },
-    { name = "pyasn1", specifier = ">=0.6.4" },
+    { name = "pyasn1", specifier = ">=0.6.5" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "selenium" },
-    { name = "soupsieve", specifier = ">=2.8.4" },
+    { name = "soupsieve", specifier = ">=4.0.0" },
 ]
 quality = [
     { name = "complexity-ratchet", git = "https://github.com/relomy/complexity-ratchet?tag=v0.1.0" },
