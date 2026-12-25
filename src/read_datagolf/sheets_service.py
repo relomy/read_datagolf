@@ -25,16 +25,16 @@ def _resolve_spreadsheet_id(spreadsheet_id: str | None) -> str:
 def make_sheet_client(
     spreadsheet_id: str | None = None,
     *,
-    service: Any | None = None,
+    session: Any | None = None,
     credentials_provider: Any | None = None,
     logger: logging.Logger | None = None,
 ) -> SheetClient:
     resolved_spreadsheet_id = _resolve_spreadsheet_id(spreadsheet_id)
-    if credentials_provider is None and service is None:
+    if credentials_provider is None and session is None:
         credentials_provider = service_account_provider(str(app_config.service_account_path()))
     return SheetClient(
         spreadsheet_id=resolved_spreadsheet_id,
-        service=service,
+        session=session,
         credentials_provider=credentials_provider,
         logger=logger,
     )
@@ -44,13 +44,13 @@ def build_dfs_sheet_service(
     sport: str,
     *,
     spreadsheet_id: str | None = None,
-    service: Any | None = None,
+    session: Any | None = None,
     credentials_provider: Any | None = None,
     logger: logging.Logger | None = None,
 ) -> DfsSheetService:
     client = make_sheet_client(
         spreadsheet_id=spreadsheet_id,
-        service=service,
+        session=session,
         credentials_provider=credentials_provider,
         logger=logger,
     )

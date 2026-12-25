@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import os
 
-NOISY_LIBRARY_LOGGERS = ("googleapiclient.discovery", "urllib3")
+NOISY_LIBRARY_LOGGERS = ("urllib3",)
 _HANDLER_MARKER = "_read_datagolf_configured_handler"
 
 

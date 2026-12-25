@@ -23,14 +23,12 @@ def test_configure_logging_squelches_noisy_loggers(monkeypatch):
     root_logger, original_handlers, original_level = _reset_root_logger()
     try:
         monkeypatch.setenv("LOG_LEVEL", "DEBUG")
-        logging.getLogger("googleapiclient.discovery").setLevel(logging.DEBUG)
         logging.getLogger("urllib3").setLevel(logging.DEBUG)
 
         logging_module.configure_logging()
 
         assert root_logger.level == logging.DEBUG
         assert len(root_logger.handlers) == 1
-        assert logging.getLogger("googleapiclient.discovery").level == logging.INFO
         assert logging.getLogger("urllib3").level == logging.INFO
 
         logging_module.configure_logging()
