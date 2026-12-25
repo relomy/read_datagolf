@@ -23,12 +23,9 @@ app = [
     "beautifulsoup4",
     "soupsieve>=4.0.0",
     "selenium",
-    "google-api-python-client",
-    "oauth2client",
     "python-dotenv>=1.2.2",
     "dfs-common",
     "cryptography>=50.0.0",
-    "httplib2>=0.32.0",
     "pyasn1>=0.6.5",
 ]
 quality = [

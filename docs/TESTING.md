@@ -10,7 +10,7 @@
 - Dependency groups: `test` (pytest) and `app` are installed by default
   (`default-groups = ["test", "app"]`); `quality` contains Ruff, Ty, Xenon, and
   complexity-ratchet. `app` holds the sheet CLI's dependencies (BeautifulSoup,
-  Selenium, the Google API clients, `python-dotenv`, `dfs-common` and their
+  Selenium, `python-dotenv`, `dfs-common` and their
   security floors); the library `read_datagolf.live` needs only the core
   `requests`, `jellyfish`, `urllib3`, `certifi` and `idna`. To check the library alone,
   use `uv sync --locked --no-default-groups` or a clean virtualenv.
