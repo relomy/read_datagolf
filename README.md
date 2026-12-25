@@ -60,7 +60,7 @@ data file (`dg_id` is optional); the snapshot's `live_golf` shows both values.
 ## Shared Infrastructure
 
 - Google Sheets primitives are provided by `dfs_common`.
-- `dfs-common` is installed as a git dependency tracking `main` (see
+- `dfs-common` is installed as a git dependency pinned to a release tag (see
   `pyproject.toml:[tool.uv.sources]`); no sibling checkout is required.
 
 ## Configuration

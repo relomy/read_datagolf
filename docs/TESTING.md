@@ -15,7 +15,7 @@
   `requests`, `jellyfish`, `urllib3`, `certifi` and `idna`. To check the library alone,
   use `uv sync --locked --no-default-groups` or a clean virtualenv.
 - Dependency: `dfs-common` from `relomy/dfs-common` (git dependency pinned
-  to a release tag, currently `v0.1.3`; see `pyproject.toml:[tool.uv.sources]`)
+  to a release tag, currently `v0.4.0`; see `pyproject.toml:[tool.uv.sources]`)
 
 ## Setup and Checks
 
