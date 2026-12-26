@@ -2,8 +2,9 @@
 
 ## Commits
 
-- Required format: `type(scope): short summary`
-- Use lowercase `type` (`feat`, `fix`, `test`, `docs`, `chore`, etc.)
+- Required format: `type(scope): short summary`; the `(scope)` is optional.
+- Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`.
+- Start the summary in lowercase and leave off the trailing period.
 - Keep summary imperative and concise.
 - Non-conforming commit messages are not allowed.
 
@@ -11,7 +12,7 @@
 
 - Branch from `main` using a feature branch.
 - Open a PR against `main` with a conventional-commit title
-  (`type(scope): short summary`).
+  (same format as commits).
 - CI must pass before merge.
 - The maintainer squash-merges the PR.
 

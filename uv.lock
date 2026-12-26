@@ -280,6 +280,11 @@ wheels = [
 ]
 
 [[package]]
+name = "py-standard"
+version = "0.4.0"
+source = { git = "https://github.com/relomy/py-standard?rev=v0.4.0#c43889114ea92a09b42e2bd7080607d1af2ca2a4" }
+
+[[package]]
 name = "pyasn1"
 version = "0.6.5"
 source = { registry = "https://pypi.org/simple" }
@@ -387,7 +392,7 @@ wheels = [
 name = "read-datagolf"
 version = "0.1.0"
 source = { editable = "." }
-default-groups = ["app", "test"]
+default-groups = ["app", "dev", "test"]
 dependencies = [
     { name = "certifi" },
     { name = "idna" },
@@ -405,6 +410,9 @@ app = [
     { name = "python-dotenv" },
     { name = "selenium" },
     { name = "soupsieve" },
+]
+dev = [
+    { name = "py-standard" },
 ]
 quality = [
     { name = "complexity-ratchet" },
@@ -435,6 +443,7 @@ app = [
     { name = "selenium" },
     { name = "soupsieve", specifier = ">=4.0.0" },
 ]
+dev = [{ name = "py-standard", git = "https://github.com/relomy/py-standard?rev=v0.4.0" }]
 quality = [
     { name = "complexity-ratchet", git = "https://github.com/relomy/complexity-ratchet?tag=v0.1.0" },
     { name = "ruff", specifier = "==0.17.7" },
