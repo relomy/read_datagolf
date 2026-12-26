@@ -1,0 +1,2 @@
+#!/bin/sh
+exec uv run --frozen py-standard-commit-subject --file "$1"

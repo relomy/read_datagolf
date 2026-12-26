@@ -7,8 +7,8 @@
 - Package manager / runner: `uv`
 - Source code: `src/`
 - Tests: `tests/`
-- Dependency groups: `test` (pytest) and `app` are installed by default
-  (`default-groups = ["test", "app"]`); `quality` contains Ruff, Ty, Xenon, and
+- Dependency groups: `test` (pytest), `app` and `dev` (py-standard) are installed
+  by default (`default-groups = ["test", "app", "dev"]`); `quality` contains Ruff, Ty, Xenon, and
   complexity-ratchet. `app` holds the sheet CLI's dependencies (BeautifulSoup,
   Selenium, `python-dotenv`, `dfs-common` and their
   security floors); the library `read_datagolf.live` needs only the core
@@ -62,22 +62,37 @@ For temporary local development against unpublished `dfs_common` changes,
 
 ## py-standard
 
-The repo follows [py-standard](https://github.com/relomy/py-standard) `v0.3.1`
-(shared Ruff base, canonical `[tool.ty]` settings, tool pins). The base Ruff rules
-are listed inline in `[tool.ruff.lint] extend-select` in `pyproject.toml`; nothing is
-copied or inherited, and `py-standard-check` verifies the list.
-`scripts/check-quality.sh` runs `py-standard-check`, and CI runs that script.
+The repo follows [py-standard](https://github.com/relomy/py-standard) `v0.4.0`
+(shared Ruff base, canonical `[tool.ty]` settings, tool pins, commit-subject
+rule). It is a `dev` dependency, pinned to its tag under `[tool.uv.sources]` in
+`pyproject.toml`. The base Ruff rules are listed inline in
+`[tool.ruff.lint] extend-select`; nothing is copied or inherited, and
+`py-standard-check` verifies the list. `scripts/check-quality.sh` runs
+`py-standard-check`, and CI runs that script.
 
 Contributors can run the local mode after `uv sync --locked --all-groups`:
 
 ```bash
-uvx --from git+https://github.com/relomy/py-standard@v0.3.1 py-standard-check --local
+uv run --locked py-standard-check --local
 ```
 
 Local mode also compares `.venv` with `uv.lock`; the fix for any mismatch is
 `uv sync`. A local pass predicts a CI pass.
 
-Upgrades are manual tag bumps: update the `extend-select` list to match the new tag's
-README, then update the tool pins (and `uv.lock`) and the tag in
-`scripts/check-quality.sh` and this document together. CI runs the script, so
-`ci.yml` carries no tag.
+Upgrades are manual tag bumps: change the tag in `[tool.uv.sources]`, update the
+`extend-select` list and tool pins to match the new tag's README, run `uv lock`,
+and update the version in this document. Scripts, hooks and CI carry no tag.
+
+### Commit subjects
+
+Commit subjects and PR titles are checked by `py-standard-commit-subject`; the
+rule is in [`WORKFLOW.md`](WORKFLOW.md#commits). CI checks PR titles. Enable the
+`commit-msg` hook once per clone, and run `uv sync` in each fresh checkout:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Keep the path relative so each worktree runs its own hook. The setting is shared
+by all worktrees of a clone, so a worktree on a commit without `.githooks/` runs
+no hook. With it set, Git no longer runs hooks in `.git/hooks`.
