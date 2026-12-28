@@ -101,8 +101,8 @@ wheels = [
 
 [[package]]
 name = "complexity-ratchet"
-version = "0.1.0"
-source = { git = "https://github.com/relomy/complexity-ratchet?tag=v0.1.0#ceebd9a39366ebba45201bfcc832de55a0005f9a" }
+version = "0.1.2"
+source = { git = "https://github.com/relomy/complexity-ratchet?tag=v0.1.2#2c674a085f99f666a697775d627a2787689137a7" }
 dependencies = [
     { name = "radon" },
 ]
@@ -445,7 +445,7 @@ app = [
 ]
 dev = [{ name = "py-standard", git = "https://github.com/relomy/py-standard?rev=v0.4.0" }]
 quality = [
-    { name = "complexity-ratchet", git = "https://github.com/relomy/complexity-ratchet?tag=v0.1.0" },
+    { name = "complexity-ratchet", git = "https://github.com/relomy/complexity-ratchet?tag=v0.1.2" },
     { name = "ruff", specifier = "==0.17.7" },
     { name = "ty", specifier = "==1.4.0" },
     { name = "xenon", specifier = "==0.9.3" },
